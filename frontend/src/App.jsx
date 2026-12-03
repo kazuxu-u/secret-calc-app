@@ -22,6 +22,7 @@ function App() {
   const [userLevel, setUserLevel] = useState(parseInt(localStorage.getItem('kazu_level')) || 1);
   const [displayName, setDisplayName] = useState(localStorage.getItem('kazu_display_name') || '');
   const [isLocked, setIsLocked] = useState(true);
+  const [autoLockOnLeave, setAutoLockOnLeave] = useState(() => localStorage.getItem('kazu_auto_lock') === 'true');
   const [permissionsGranted, setPermissionsGranted] = useState(false);
   const [mainTab, setMainTab] = useState('talks'); // 'talks', 'friends', 'settings'
   const [isMonitoring, setIsMonitoring] = useState(false);
@@ -44,18 +45,28 @@ function App() {
   const currentCall = useRef(null);
 
   useEffect(() => {
+    if (!autoLockOnLeave) return;
     const handleVisibility = () => {
       if (document.visibilityState === 'hidden') {
         setIsLocked(true);
       }
     };
+    const handleBlur = () => setIsLocked(true);
     window.addEventListener('visibilitychange', handleVisibility);
-    window.addEventListener('blur', () => setIsLocked(true));
+    window.addEventListener('blur', handleBlur);
     return () => {
       window.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('blur', () => setIsLocked(true));
+      window.removeEventListener('blur', handleBlur);
     };
-  }, []);
+  }, [autoLockOnLeave]);
+
+  const toggleAutoLock = () => {
+    setAutoLockOnLeave((prev) => {
+      const next = !prev;
+      localStorage.setItem('kazu_auto_lock', String(next));
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (currentUser) {
@@ -335,6 +346,28 @@ function App() {
                   </div>
                 </div>
                 
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#f9f9f9', padding: '15px', borderRadius: '10px', marginBottom: '20px' }}>
+                  <div>
+                    <div style={{ fontWeight: 'bold', fontSize: '0.95rem', color: '#333' }}>別画面を開いたら電卓に戻す</div>
+                    <div style={{ fontSize: '0.75rem', color: '#888' }}>{autoLockOnLeave ? 'ON（別窓・別アプリで自動で電卓へ戻る）' : 'OFF（別窓を開いても戻らない）'}</div>
+                  </div>
+                  <button
+                    onClick={toggleAutoLock}
+                    style={{
+                      minWidth: '64px',
+                      padding: '8px 14px',
+                      borderRadius: '20px',
+                      border: 'none',
+                      fontWeight: 'bold',
+                      cursor: 'pointer',
+                      background: autoLockOnLeave ? '#00b900' : '#ccc',
+                      color: 'white'
+                    }}
+                  >
+                    {autoLockOnLeave ? 'ON' : 'OFF'}
+                  </button>
+                </div>
+
                 {userLevel >= 2 && (
                   <button className="icon-btn" onClick={() => setIsMonitoring(true)} style={{ width: '100%', padding: '15px', background: '#f0f0f0', borderRadius: '10px', marginBottom: '20px', display: 'flex', gap: '10px', color: '#333' }}>
                     <Shield size={20} /> 監視モードへ
